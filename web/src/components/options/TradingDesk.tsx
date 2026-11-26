@@ -5,6 +5,7 @@ import { formatDate, formatDateTime, formatPct } from "@/lib/format";
 import { deskApi, type Desk, type DeskCandidate, type DeskIndex, type StrikeRank } from "@/lib/options";
 import { Gauge, KpiTile, Pill, SignalBar, Tip, type Tone } from "../viz";
 import { PayoffChart } from "./StrategyLab";
+import DebatePanel from "./DebatePanel";
 
 const STATUS_TONE: Record<string, Tone> = {
   "HIGH-QUALITY SETUP": "pos", "MODERATE SETUP": "cyan", "LOW-QUALITY SETUP": "purple",
@@ -132,6 +133,7 @@ export default function TradingDesk() {
             <StrategyTable desk={desk} />
             <StrikeTable desk={desk} />
           </div>
+          <DebatePanel key={desk.signal_id} signalId={desk.signal_id} />
           <SignalsPanel signalId={desk.signal_id} />
           <p className="text-center text-[11px] text-faint">
             {desk.decision.rules.version} · {desk.direction.version} · draft rules in paper mode. Decision support only; you place any trade yourself. No orders are sent.
@@ -152,6 +154,7 @@ function HeaderStrip({ desk, ageMin }: { desk: Desk; ageMin: number }) {
         <Pill tone={directionTone(h.trend)}>{h.trend}</Pill>
         <Pill tone={h.market.status === "open" ? "pos" : "neutral"} title={h.market.note}>Market {h.market.status.replace("_", " ")}</Pill>
         {h.data_type === "synthetic" && <Pill tone="warn" title={desk.chain.provider.entitlement.notes}>Synthetic option prices</Pill>}
+        {h.data_type === "broker_live" && <Pill tone="pos" title={desk.chain.provider.entitlement.notes}>Live broker feed</Pill>}
         <span className={`ml-auto text-[11px] ${ageMin > 5 ? "text-warn" : "text-faint"}`}>
           {ageMin > 5 ? `Analysis is ${Math.round(ageMin)} min old: re-run before acting` : `Analysed ${formatDateTime(desk.generated_at)}`}
         </span>

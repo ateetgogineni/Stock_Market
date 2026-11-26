@@ -161,3 +161,36 @@ export const deskApi = {
   run: (body: { symbol: string; expiry?: string; budget: number }) => req<Desk>("/api/options/desk", { method: "POST", body: JSON.stringify(body) }),
   signals: () => req<{ signals: { signal_id: string; created_at: string; symbol: string; expiry: string; status: string; strategy: string | null; data_type: string; mode: string }[]; counts: Record<string, number>; performance: string }>("/api/options/signals?limit=20"),
 };
+
+// ---- Paper trading (simulated; no broker orders) and the agent debate
+
+export type PaperLeg = { side: "buy" | "sell"; type: "CE" | "PE"; strike: number; entry_fill: number };
+export type PaperMark = { markable: boolean; reason?: string; pnl?: number; exit_net?: number; spot?: number; as_of?: string; data_type: string };
+export type PaperPosition = {
+  id: string; opened_at: string; symbol: string; expiry: string; template: string; lots: number; lot_size: number;
+  status: "open" | "closed"; data_type: string; chain_id: string; legs: PaperLeg[]; entry_net: number; max_loss: number | null;
+  note: string | null; closed_at: string | null; exit_net: number | null; pnl: number | null; mark?: PaperMark;
+};
+export type PaperList = {
+  positions: PaperPosition[]; disclosure: string;
+  summary: { closed_count: number; realised_pnl: number; wins: number; open_count: number; unrealised_pnl: number | null };
+};
+
+export const paperApi = {
+  open: (body: { chain_id: string; template: string; expiry?: string; width: number; lots: number }) =>
+    req<PaperPosition>("/api/options/paper/positions", { method: "POST", body: JSON.stringify(body) }),
+  list: (mark: boolean) => req<PaperList>(`/api/options/paper/positions?mark=${mark}`),
+  close: (id: string) => req<PaperPosition>(`/api/options/paper/positions/${id}/close`, { method: "POST" }),
+};
+
+export type DebateSide = { stance: string; arguments: string[]; weakest_point: string; removed: string[] };
+export type Debate =
+  | { status: "skipped" | "failed"; reason: string }
+  | {
+      status: "ok"; desk_status: string; note: string; bull: DebateSide; bear: DebateSide;
+      risk_manager: { verdict: "PAPER_TRADE" | "WAIT" | "SKIP"; agent_verdict: string; overridden: string | null; summary: string; conditions: string[]; risks: string[] };
+    };
+
+export const debateApi = {
+  run: (signalId: string) => req<Debate>(`/api/options/signals/${signalId}/debate`, { method: "POST" }),
+};

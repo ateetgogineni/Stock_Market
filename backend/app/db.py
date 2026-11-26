@@ -97,6 +97,30 @@ class OptionsSignal(Base):
     payload: Mapped[dict] = mapped_column(JSON)
 
 
+class PaperPosition(Base):
+    """A simulated options position. No order is ever sent to a broker."""
+
+    __tablename__ = "paper_positions"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    opened_at: Mapped[str] = mapped_column(String(40), index=True)
+    symbol: Mapped[str] = mapped_column(String(32), index=True)
+    expiry: Mapped[str] = mapped_column(String(10))
+    template: Mapped[str] = mapped_column(String(32))
+    lots: Mapped[int] = mapped_column(Integer)
+    lot_size: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(10), index=True)  # open | closed
+    data_type: Mapped[str] = mapped_column(String(16))
+    chain_id: Mapped[str] = mapped_column(String(40))
+    legs: Mapped[list] = mapped_column(JSON)  # [{side, type, strike, entry_fill}]
+    entry_net: Mapped[float] = mapped_column(Float)  # rupees: + credit received, - debit paid
+    max_loss: Mapped[float | None] = mapped_column(Float)  # None = unlimited
+    note: Mapped[str | None] = mapped_column(String(200))
+    closed_at: Mapped[str | None] = mapped_column(String(40))
+    exit_net: Mapped[float | None] = mapped_column(Float)
+    pnl: Mapped[float | None] = mapped_column(Float)
+
+
 class Database:
     def __init__(self, url: str) -> None:
         connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}

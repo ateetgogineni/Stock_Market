@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { optionsApi, type Evaluation, type Template } from "@/lib/options";
+import Link from "next/link";
+import { optionsApi, paperApi, type Evaluation, type Template } from "@/lib/options";
 import { KpiTile, Pill, type Tone } from "../viz";
 
 const OUTLOOK_TONE: Record<string, Tone> = {
@@ -28,6 +29,16 @@ export default function StrategyLab({ chainId, expiry, underlyingType, spot }: {
       .catch((e) => { if (live) { setEv(null); setError(e.message); } });
     return () => { live = false; };
   }, [chainId, expiry, template, width, lots]);
+
+  const [paperMsg, setPaperMsg] = useState<string | null>(null);
+  async function paperTrade() {
+    try {
+      await paperApi.open({ chain_id: chainId, template, expiry, width, lots });
+      setPaperMsg("Opened.");
+    } catch (e) {
+      setPaperMsg((e as Error).message);
+    }
+  }
 
   const p = ev?.payoff;
   return (
@@ -67,6 +78,12 @@ export default function StrategyLab({ chainId, expiry, underlyingType, spot }: {
               Risk {ev.risk.verdict.replaceAll("_", " ")}
             </Pill>
             <Pill tone="warn" title={ev.risk.opportunity_reason}>{ev.risk.opportunity_status.replaceAll("_", " ")}</Pill>
+            {p && (
+              <span className="ml-auto flex items-center gap-2 text-[11px]">
+                {paperMsg && <span className="text-muted">{paperMsg} {paperMsg === "Opened." && <Link href="/options/paper" className="text-cyan underline">View</Link>}</span>}
+                <button onClick={paperTrade} className="rounded-full border border-cyan/50 px-3 py-1 font-bold text-cyan hover:bg-cyan-bg" title="Simulated only. No order is sent to any broker.">Paper trade this</button>
+              </span>
+            )}
           </div>
           {p && (
             <>

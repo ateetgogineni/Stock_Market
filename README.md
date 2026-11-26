@@ -95,6 +95,13 @@ The **Options** page builds an option chain for any of the 224 NSE F&O underlyin
 - **Signal log.** Every run, including NO TRADE, is stored in `options_signals` (API `/api/options/signals`). Outcome scoring starts once live prices exist.
 - **Not built yet.** Live monitoring and alerts, backtesting, the trade journal, a SPAN margin model, and FINNIFTY/MIDCPNIFTY price sources.
 
+## Live data, paper trading and agent debate
+
+- **Live option chains (OpenAlgo).** Set `SRP_OPTIONS_PROVIDER=openalgo` and `OPENALGO_API_KEY`. The adapter in `backend/app/options/openalgo.py` reads quotes and option chains from your own OpenAlgo instance, so real premiums, bid/ask, OI and volume replace the synthetic ones. It is read-only and never calls an order endpoint (a test asserts this). The chain is labelled "Live broker feed". OpenAlgo gives no OI change, so that shows as 0. Quote freshness and market-hours gates still apply, so the desk can only produce a trade signal during the NSE session. The adapter follows OpenAlgo's published API docs; check it against your OpenAlgo version before relying on it, since it has only been tested against a mock.
+- **Paper trading.** `/options/paper` lists simulated positions. Open one from the Options lab with "Paper trade this". Entries buy at the ask and sell at the bid, and "Close at bid/ask" realises P&L using the current chain. Brokerage, STT, other charges, slippage and margin aren't modelled, so results flatter real trading. Judge a strategy only after a meaningful number of closed trades.
+- **Agent debate.** On the trade desk, "Run bull vs bear" runs a Bull, a Bear and a Risk Manager agent over the desk's own evidence (`backend/app/options/debate.py`). Quoted numbers must appear in the evidence or the point is removed. The risk manager can only tighten the decision: if the desk says anything below MODERATE SETUP, a PAPER TRADE verdict is downgraded to WAIT in code. It needs a Gemini or Claude key.
+- **Live order execution is deliberately not built.** Automated orders for Indian retail accounts fall under SEBI's algo-trading rules and broker approval. Get that advice before adding it.
+
 ## Interface
 
 The interface uses a dark, soft-neon theme. Muted neon tones and light glows mark accents and status, always with a text label. Chart lines use a separate palette checked for colour-blind separation on the dark chart surface (`--series-1` to `--series-5` in `web/src/app/globals.css`). Reports lead with visuals: rating lights, score gauges, coverage and agreement rings, colour-coded tiles and signal bars. Detailed text sits behind tabs.

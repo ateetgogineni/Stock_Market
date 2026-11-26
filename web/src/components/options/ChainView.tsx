@@ -33,6 +33,7 @@ export default function ChainView({ chainId }: { chainId: string }) {
           <Pill tone={u.type === "index" ? "purple" : "cyan"}>{u.type}</Pill>
           <Pill tone={u.settlement === "physical" ? "warn" : "neutral"} title={u.settlement === "physical" ? "In-the-money stock options settle by delivery of shares" : "Cash-settled"}>{u.settlement}-settled</Pill>
           {view.data_type === "synthetic" && <Pill tone="warn" title={view.provider.entitlement.notes}>Synthetic prices</Pill>}
+          {view.data_type === "broker_live" && <Pill tone="pos" title={view.provider.entitlement.notes}>Live broker feed</Pill>}
           <span className="ml-auto flex items-center gap-2 text-[11px] text-faint">
             Checks
             <DotStrip items={view.quality.map((g) => ({ id: g.id, status: g.passed ? "pass" : g.severity === "critical" ? "fail" : "warn", title: g.message }))} />

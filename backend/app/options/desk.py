@@ -36,12 +36,13 @@ def _safe_history(provider, symbol: str, years: int):
         return None
 
 
-def run(symbol: str, expiry: str | None, budget: float, provider, data_dir, now: datetime | None = None) -> dict:
+def run(symbol: str, expiry: str | None, budget: float, provider, data_dir, now: datetime | None = None,
+        options_provider=None) -> dict:
     now = now or datetime.now(timezone.utc)
     und = contracts.underlying_view(symbol)
     if und["type"] != "index":
         raise contracts.ContractError(f"{symbol} is not an index. The trading desk covers index options.")
-    snap = service.build_snapshot(symbol, provider, now=now)
+    snap = service.build_snapshot(symbol, provider, options_provider, now=now)
     service.save(snap, data_dir)
     chain = service.chain_view(snap, expiry)
 

@@ -15,6 +15,7 @@ const NAV = [
   { href: "/", label: "Stocks" },
   { href: "/options/desk", label: "Trade desk" },
   { href: "/options", label: "Options lab" },
+  { href: "/options/paper", label: "Paper trades" },
   { href: "/runs", label: "Saved" },
   { href: "/sources", label: "Data sources" },
 ];

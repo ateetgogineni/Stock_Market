@@ -347,7 +347,7 @@ def data_gates(chain: dict, master_strikes: set, master_lot: int | None, market:
     synthetic = chain["data_type"] == "synthetic"
     return [
         {"check": "Live option prices", "passed": not synthetic,
-         "detail": "Option prices are synthetic (no licensed NSE feed configured)." if synthetic else "Licensed option-chain feed."},
+         "detail": "Option prices are synthetic (no licensed NSE feed configured)." if synthetic else "Live option-chain feed."},
         {"check": "Market open", "passed": market["status"] == "open",
          "detail": f"Market is {market['status'].replace('_', ' ')}; a fresh signal needs live session quotes." if market["status"] != "open" else "Session in progress."},
         {"check": "Quote freshness", "passed": age_min <= RULES["chain_max_age_minutes"],

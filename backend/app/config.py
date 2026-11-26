@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     agent_timeout_seconds: float = 180.0
     agent_max_tokens: int = 16000
 
+    # Options feed. "synthetic" generates premiums (development only). "openalgo" reads live option
+    # chains from a self-hosted OpenAlgo instance (https://github.com/marketcalls/openalgo), which
+    # connects to a broker (Zerodha, Upstox, Fyers, Dhan, ...). Read-only: no orders are ever sent.
+    options_provider: str = "synthetic"
+    openalgo_url: str = "http://127.0.0.1:5000"
+    openalgo_api_key: str | None = Field(default=None, validation_alias=AliasChoices("OPENALGO_API_KEY", "SRP_OPENALGO_API_KEY"))
+    openalgo_timeout_seconds: float = 15.0
+
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 

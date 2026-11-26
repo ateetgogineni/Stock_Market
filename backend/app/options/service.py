@@ -34,6 +34,18 @@ class OptionsDataError(ValueError):
     pass
 
 
+def make_options_provider(settings):
+    """Chosen by SRP_OPTIONS_PROVIDER: synthetic (default, development) or openalgo (live, read-only)."""
+    name = (getattr(settings, "options_provider", None) or "synthetic").lower()
+    if name == "openalgo":
+        from .openalgo import OpenAlgoOptionsProvider
+
+        return OpenAlgoOptionsProvider(settings.openalgo_url, settings.openalgo_api_key, settings.openalgo_timeout_seconds)
+    if name == "synthetic":
+        return SyntheticOptionsProvider()
+    raise OptionsDataError(f"Unknown options provider {name!r}.")
+
+
 def _session_close(day: str) -> datetime:
     return datetime.combine(date.fromisoformat(day), time(15, 30), tzinfo=IST)
 
@@ -44,6 +56,7 @@ def build_snapshot(symbol: str, equity_provider, options_provider=None, now: dat
     if und["price_symbol"] is None:
         raise OptionsDataError(f"INSUFFICIENT DATA: {und['price_note']}")
     options_provider = options_provider or SyntheticOptionsProvider()
+    live = hasattr(options_provider, "live_spot")
 
     bars = equity_provider.history(und["price_symbol"], 2)
     bars = [b for b in bars if b.get("close")]
@@ -51,6 +64,9 @@ def build_snapshot(symbol: str, equity_provider, options_provider=None, now: dat
         raise OptionsDataError(f"INSUFFICIENT DATA: not enough price history for {und['price_symbol']}.")
     last = bars[-1]
     spot, spot_date = float(last["close"]), last["date"]
+    if live:  # a live feed supplies the current underlying price; the EOD close still drives realised volatility
+        spot = options_provider.live_spot(symbol, und["type"])
+        spot_date = now.astimezone(IST).date().isoformat()
     realised = rm.annualised_volatility(pd.Series([b["close"] for b in bars]))
     year_ago = date.fromisoformat(spot_date) - timedelta(days=365)
     divs = sum(b.get("dividend") or 0 for b in bars if date.fromisoformat(b["date"]) > year_ago)
@@ -58,7 +74,7 @@ def build_snapshot(symbol: str, equity_provider, options_provider=None, now: dat
     r = RISK_FREE_RATE
     base_vol = min(max((realised or 0.2) * 1.05, 0.10), 0.80)
 
-    valuation = _session_close(spot_date)
+    valuation = now.astimezone(IST) if live else _session_close(spot_date)
     expiries = []
     for e in und["expiries"]:
         T = (_session_close(e["expiry"]) - valuation).total_seconds() / (365 * 86400)
@@ -78,7 +94,7 @@ def build_snapshot(symbol: str, equity_provider, options_provider=None, now: dat
         "created_at": now.astimezone(timezone.utc).isoformat(timespec="seconds"),
         "underlying": und,
         "spot": {"price": spot, "session": spot_date, "source": getattr(equity_provider, "name", "unknown"),
-                 "price_symbol": und["price_symbol"], "sessions_missing": sessions_missing(date.fromisoformat(spot_date), expected_last_session(now))},
+                 "price_symbol": und["price_symbol"], "sessions_missing": 0 if live else sessions_missing(date.fromisoformat(spot_date), expected_last_session(now))},
         "assumptions": {
             "risk_free_rate": r, "risk_free_rate_note": "Assumed 6.00%; no rate source is configured.",
             "dividend_yield": q, "dividend_yield_note": "Assumed 0% for indices." if und["type"] == "index"
@@ -124,7 +140,7 @@ def quality(snap: dict, summary: dict) -> list[dict]:
     gates = []
     ent = snap["provider"]["entitlement"]
     gates.append({"id": "data_source", "severity": "critical", "passed": ent["type"] != "synthetic",
-                  "message": ent["notes"] if ent["type"] == "synthetic" else "Licensed option-chain feed."})
+                  "message": ent["notes"] if ent["type"] == "synthetic" else "Live option-chain feed (" + snap["provider"]["name"] + ")."})
     missing = snap["spot"]["sessions_missing"]
     gates.append({"id": "underlying_freshness", "severity": "critical" if missing >= 5 else "warning", "passed": missing < 2,
                   "message": f"Underlying close from {snap['spot']['session']} ({missing} sessions behind the expected session)."})

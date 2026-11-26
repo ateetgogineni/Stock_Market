@@ -49,7 +49,12 @@ def _alternate(rt: dict, fallbacks: list[str]) -> str:
 
 def system_sources(settings, equity_provider) -> dict:
     ent = equity_provider.entitlement
-    synth = SyntheticOptionsProvider.entitlement
+    live_opts = (getattr(settings, "options_provider", "synthetic") or "synthetic").lower() == "openalgo"
+    if live_opts:
+        from ..options.openalgo import OpenAlgoOptionsProvider as OptsProvider
+    else:
+        OptsProvider = SyntheticOptionsProvider
+    synth = OptsProvider.entitlement
     fo = contracts.load_master()
     uni = resolver.load_universe()["counts"]
     rt = agent_runtime(settings)
@@ -65,8 +70,8 @@ def system_sources(settings, equity_provider) -> dict:
             "dev_only" if not ent.get("licensed") else "licensed", equity_provider.name, ent["notes"], ent.get("licensed", False)),
         src("benchmark", f"{BENCHMARK['name']} benchmark", ["Relative strength", "Beta"], "dev_only", equity_provider.name,
             f"{BENCHMARK['symbol']} from the same development provider."),
-        src("option_chain", "Option premiums, bid/ask, OI, volume", ["Options lab", "Trade desk"], "synthetic",
-            SyntheticOptionsProvider.name, synth["notes"]),
+        src("option_chain", "Option premiums, bid/ask, OI, volume", ["Options lab", "Trade desk", "Paper trades"],
+            "live" if live_opts else "synthetic", OptsProvider.name, synth["notes"]),
         src("fo_master", "NSE F&O contract master", ["Expiries", "Strikes", "Lot sizes"], "official", "NSE archives",
             f"{len(fo['underlyings'])} underlyings. Refresh with scripts/build_fo_master.py.", True, fo["file_date"], fo["source"]),
         src("equity_master", "NSE securities master (EQUITY_L)", ["Search", "ISINs", "Coverage tiers"], "official", "NSE archives",
